@@ -9,6 +9,7 @@
     ../../packages/starship/home.nix
     ../../packages/tmux/home.nix
     ./packages.nix
+    ./ritsu.nix
     ./ssh.nix
     ./zsh.nix
   ];

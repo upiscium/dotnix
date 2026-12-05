@@ -285,6 +285,18 @@
         "KASANE_MODEL": "openai/gpt-6.1-sol,openai/gpt-6-luna"
       },
       "enabled": true
+    },
+    "ritsu-netbox": {
+      "type": "remote",
+      "url": "{env:RITSU_GATEWAY}/netbox/mcp",
+      "headers": { "Authorization": "Bearer {file:~/secrets/ritsu-token}" },
+      "enabled": true
+    },
+    "ritsu-obsidian": {
+      "type": "remote",
+      "url": "{env:RITSU_GATEWAY}/obsidian/mcp",
+      "headers": { "Authorization": "Bearer {file:~/secrets/ritsu-token}" },
+      "enabled": true
     }
   },
   "provider": {

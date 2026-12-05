@@ -1,0 +1,37 @@
+# Register the RITSU MCP gateway for Claude Code and OpenCode.
+#
+# The bearer token is never stored in Nix or the repository: both clients read
+# it at runtime from ~/secrets/ritsu-token.
+{ lib, pkgs, ... }:
+let
+  # RITSU gateway (data plane); each published server lives under /<server>/mcp.
+  gateway = "https://ritsu.arc.upiscium.dev";
+  tokenFile = "$HOME/secrets/ritsu-token";
+  servers = {
+    ritsu-netbox = "/netbox/mcp";
+    ritsu-obsidian = "/obsidian/mcp";
+  };
+
+  # Claude Code runs this to get request headers; stdout must be a JSON object.
+  headersHelper = pkgs.writeShellScript "ritsu-mcp-headers" ''
+    set -euo pipefail
+    token="$(${pkgs.coreutils}/bin/tr -d '\r\n' < "${tokenFile}")"
+    ${pkgs.jq}/bin/jq -n --arg t "$token" '{Authorization: ("Bearer " + $t)}'
+  '';
+
+  claudeServers = lib.mapAttrs (_: path: {
+    type = "http";
+    url = gateway + path;
+    headersHelper = toString headersHelper;
+  }) servers;
+in
+{
+  # OpenCode reads RITSU_GATEWAY via {env:RITSU_GATEWAY} in opencode.json.
+  home.sessionVariables.RITSU_GATEWAY = gateway;
+
+  # Merge into the user-scope mcpServers of ~/.claude.json without touching
+  # anything else Claude Code keeps in that file.
+  home.activation.claudeRitsuMcp = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${pkgs.bash}/bin/bash ${./claude/apply-ritsu-mcp.sh} ${pkgs.jq}/bin/jq "$HOME/.claude.json" ${lib.escapeShellArg (builtins.toJSON claudeServers)}
+  '';
+}
