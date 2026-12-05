@@ -13,6 +13,7 @@
       # ./wireguard.nix
 
       ../../common/host
+      ../../module/host/nas.nix
       ../../module/host/asusctl.nix
       ../../module/host/desktop.nix
       ../../module/host/docker/rootless.nix
