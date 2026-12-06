@@ -17,7 +17,7 @@ in
     device = "${nasHost}:${nasExport}";
     fsType = "nfs";
     options = [
-      "nfsvers=4.2"
+      "nfsvers=4.1" # the NAS enables only NFSv4.1 (4.2 is disabled)
       "_netdev"
       "nofail"
       "noatime"
