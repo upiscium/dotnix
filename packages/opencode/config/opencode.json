@@ -275,13 +275,13 @@
     "ritsu-netbox": {
       "type": "remote",
       "url": "{env:RITSU_GATEWAY}/netbox/mcp",
-      "headers": { "Authorization": "Bearer {file:~/secrets/ritsu-token}" },
+      "headers": { "Authorization": "Bearer {file:~/.config/ritsu/token}" },
       "enabled": true
     },
     "ritsu-obsidian": {
       "type": "remote",
       "url": "{env:RITSU_GATEWAY}/obsidian/mcp",
-      "headers": { "Authorization": "Bearer {file:~/secrets/ritsu-token}" },
+      "headers": { "Authorization": "Bearer {file:~/.config/ritsu/token}" },
       "enabled": true
     }
   },

@@ -1,12 +1,12 @@
 # Register the RITSU MCP gateway for Claude Code and OpenCode.
 #
 # The bearer token is never stored in Nix or the repository: both clients read
-# it at runtime from ~/secrets/ritsu-token.
-{ lib, pkgs, ... }:
+# it at runtime from ~/secrets/<hostname>/ritsu-token (one token per host).
+{ config, lib, pkgs, hostname, ... }:
 let
   # RITSU gateway (data plane); each published server lives under /<server>/mcp.
   gateway = "https://ritsu.arc.upiscium.dev";
-  tokenFile = "$HOME/secrets/ritsu-token";
+  tokenFile = "${config.home.homeDirectory}/secrets/${hostname}/ritsu-token";
   servers = {
     ritsu-netbox = "/netbox/mcp";
     ritsu-obsidian = "/obsidian/mcp";
@@ -28,6 +28,11 @@ in
 {
   # OpenCode reads RITSU_GATEWAY via {env:RITSU_GATEWAY} in opencode.json.
   home.sessionVariables.RITSU_GATEWAY = gateway;
+
+  # Stable, host-independent path for OpenCode (its config is a static package
+  # file and cannot name the host): ~/.config/ritsu/token -> the per-host token.
+  home.file.".config/ritsu/token".source =
+    config.lib.file.mkOutOfStoreSymlink tokenFile;
 
   # Merge into the user-scope mcpServers of ~/.claude.json without touching
   # anything else Claude Code keeps in that file.
