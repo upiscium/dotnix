@@ -33,7 +33,6 @@
 
   nixpkgs.config = {
     allowUnfree = true;
-    pulseaudio = true;
   };
   hardware.graphics = {
     enable = true;

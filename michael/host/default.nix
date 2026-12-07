@@ -46,7 +46,6 @@
 
   nixpkgs.config = {
     allowUnfree = true;
-    pulseaudio = true;
     nvidia.acceptLicense = true;
   };
   services.xserver.videoDrivers = [ "nvidia" ];
