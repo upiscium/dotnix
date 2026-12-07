@@ -274,7 +274,13 @@
   "mcp": {
     "ritsu-kasane": {
       "type": "remote",
-      "url": "{env:RITSU_GATEWAY}/kasane/mcp",
+      "url": "{env:RITSU_GATEWAY}/kasane/kasane",
+      "headers": { "Authorization": "Bearer {file:~/.config/ritsu/token}" },
+      "enabled": true
+    },
+    "ritsu-kasane-writer": {
+      "type": "remote",
+      "url": "{env:RITSU_GATEWAY}/kasane-writer/kasane-writer",
       "headers": { "Authorization": "Bearer {file:~/.config/ritsu/token}" },
       "enabled": true
     },

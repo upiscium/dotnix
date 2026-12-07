@@ -8,7 +8,8 @@ let
   gateway = "https://ritsu.arc.upiscium.dev";
   tokenFile = "${config.home.homeDirectory}/secrets/${hostname}/ritsu-token";
   servers = {
-    ritsu-kasane = "/kasane/mcp";
+    ritsu-kasane = "/kasane/kasane";
+    ritsu-kasane-writer = "/kasane-writer/kasane-writer";
     ritsu-netbox = "/netbox/mcp";
     ritsu-obsidian = "/obsidian/mcp";
   };
