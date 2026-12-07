@@ -28,7 +28,6 @@
     };
 
     pulse.enable = true;
-    jack.enable = true;
     wireplumber.enable = true;
   };
 
@@ -37,5 +36,6 @@
   environment.systemPackages = with pkgs; [
     alsa-utils
     pavucontrol
+    pipewire.jack # pw-jack wrapper
   ];
 }
