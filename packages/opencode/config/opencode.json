@@ -272,6 +272,12 @@
     }
   },
   "mcp": {
+    "ritsu-kasane": {
+      "type": "remote",
+      "url": "{env:RITSU_GATEWAY}/kasane/mcp",
+      "headers": { "Authorization": "Bearer {file:~/.config/ritsu/token}" },
+      "enabled": true
+    },
     "ritsu-netbox": {
       "type": "remote",
       "url": "{env:RITSU_GATEWAY}/netbox/mcp",
