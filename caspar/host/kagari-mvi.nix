@@ -15,6 +15,7 @@
     targets = [ "upiscium/kagari-mvi-sandbox upiscium" ];
   };
 
-  # The agent runs `claude` from a login shell as kagari-agent; the home-manager copy is upiscium's only.
-  environment.systemPackages = [ pkgs.claude-code ];
+  # The agent runs `claude` from a login shell as kagari-agent, and the manual login needs
+  # `sudo -iu kagari-runner gh auth login`; the module puts gh only in the units' PATH.
+  environment.systemPackages = [ pkgs.claude-code pkgs.gh ];
 }
