@@ -20,9 +20,9 @@
     ];
   };
 
-  # The agent runs `claude` from a login shell as kagari-agent, and the manual login needs
-  # `sudo -iu kagari-runner gh auth login`; the module puts gh only in the units' PATH.
-  environment.systemPackages = [ pkgs.claude-code pkgs.gh ];
+  # The agent runs `claude` from a login shell as kagari-agent (the module puts `gh` in the
+  # system itself since KUMIKI #657, for `sudo -iu kagari-runner gh auth login`).
+  environment.systemPackages = [ pkgs.claude-code ];
 
   networking.firewall.allowedTCPPorts = [ 30003 ];
 }
