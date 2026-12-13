@@ -13,6 +13,7 @@
     slots = 3;
     interval = 3;
     apiBind = "10.12.0.3:30003";  # read-only API on the LAN, as on LXC 30003
+    piPackage = pkgs.pi-coding-agent;  # KUMIKI #433: only Issues with `### 実行役：pi` use it
     targets = [
       "upiscium/KUMIKI upiscium plan=628"
       "upiscium/MUSUBI upiscium"
