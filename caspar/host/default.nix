@@ -9,6 +9,7 @@
     [
       ./claude-remote-control.nix
       ./kagari-mvi.nix
+      ./sayori.nix
       ./firewall.nix
       ./hardware.nix
       ./ipfix.nix
