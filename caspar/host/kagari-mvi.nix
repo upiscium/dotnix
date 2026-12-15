@@ -18,6 +18,7 @@
       "upiscium/KUMIKI upiscium plan=628"
       "upiscium/MUSUBI upiscium"
       "upiscium/kagari-mvi-sandbox upiscium"
+      "upiscium/SAYORI upiscium"
     ];
   };
 
