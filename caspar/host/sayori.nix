@@ -2,7 +2,7 @@
 # Secrets are entered by hand in /etc/sayori/sayori.env (root only, the shape of
 # deploy/sayori.env.example in upiscium/SAYORI). Until that file exists, nothing starts.
 # The compose service uses the rootful Docker daemon (module/host/docker/rootless.nix enables both).
-{ inputs, username, ... }:
+{ inputs, pkgs, username, ... }:
 
 {
   imports = [ inputs.sayori.nixosModules.sayori ];
@@ -11,5 +11,8 @@
     enable = true;
     user = username;      # the runner uses this user's Claude login and connectors (from #4 on)
     openFirewall = true;  # inbox 3400 and ntfy 3401, on the LAN
+    # The digest reads GitHub with `gh` and Gmail through the Claude CLI (Haiku, read-only tools),
+    # both with this user's own logins.
+    runnerPath = [ pkgs.claude-code pkgs.gh ];
   };
 }
