@@ -6,6 +6,10 @@
       url = "github:upiscium/KUMIKI";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    sayori = {
+      url = "github:upiscium/SAYORI";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
