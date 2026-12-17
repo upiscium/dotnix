@@ -14,5 +14,7 @@
     # The digest reads GitHub with `gh` and Gmail through the Claude CLI (Haiku, read-only tools),
     # both with this user's own logins.
     runnerPath = [ pkgs.claude-code pkgs.gh ];
+    # Reply drafts follow the owner's own notes on voice and limits (a local clone, read as files).
+    selfDir = "/home/${username}/Documents/Programs/self";
   };
 }
