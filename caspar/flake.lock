@@ -64,11 +64,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797554142,
-        "narHash": "sha256-ivMhPfVY+vqdOeYJt9/9Zite9GctbZkOZwSFEkscbrs=",
+        "lastModified": 1797663313,
+        "narHash": "sha256-YA2R8Dn7znph76SldK0F9qB3kiEj2SD209ZrjxaOn4k=",
         "owner": "upiscium",
         "repo": "KUMIKI",
-        "rev": "ed03328d5d8ea237c7c4116074b66dbf35df696c",
+        "rev": "bbfad6e69c91db1c22bbf2d02ef021ae2a338fa5",
         "type": "github"
       },
       "original": {
