@@ -19,6 +19,7 @@
       "upiscium/MUSUBI upiscium"
       "upiscium/kagari-mvi-sandbox upiscium"
       "upiscium/SAYORI upiscium"
+      "upiscium/Terreate upiscium"
     ];
   };
 
