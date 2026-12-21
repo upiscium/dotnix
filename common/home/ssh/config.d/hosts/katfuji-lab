@@ -82,6 +82,8 @@ Host MacbookPro
   IdentityFile ~/secrets/private-key/arc
 
 Host MacbookSub
-  HostName katlab-gateway.net.upiscium.dev
+  HostName 100.64.0.2
   Port 22
-  User root
+  User upiscium
+  PasswordAuthentication no
+  IdentityFile ~/secrets/private-key/katlab
