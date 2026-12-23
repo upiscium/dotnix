@@ -102,7 +102,7 @@ in
   # Sunshine follows graphical-session.target, so launch the authenticated
   # session through UWSM rather than starting the compositor directly.
   services.greetd.settings.default_session.command = lib.mkForce
-    "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-user-session --user-menu --cmd '${lib.getExe config.programs.uwsm.package} start -F -- /run/current-system/sw/bin/start-hyprland'";
+    "${pkgs.tuigreet}/bin/tuigreet --time --asterisks --remember --remember-user-session --user-menu --cmd '${lib.getExe config.programs.uwsm.package} start -F -- /run/current-system/sw/bin/start-hyprland'";
 
   assertions = [
     {

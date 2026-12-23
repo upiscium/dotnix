@@ -16,6 +16,7 @@
       # ./wireguard.nix
 
       ../../common/host
+      ../../module/host/nas.nix
       ../../module/host/desktop.nix
       ../../module/host/headscale.nix
       # ../../module/host/ollama.nix
@@ -41,7 +42,6 @@
 
   nixpkgs.config = {
     allowUnfree = true;
-    pulseaudio = true;
     nvidia.acceptLicense = true;
   };
   services.xserver.videoDrivers = [ "nvidia" ];
@@ -76,7 +76,7 @@
   services.xserver.displayManager.lightdm.enable = false;
 
   # Keep the screencast portal on the compositor's pinned version as well.
-  programs.hyprland.portalPackage = inputs.hyprland.packages.${pkgs.system}.xdg-desktop-portal-hyprland;
+  programs.hyprland.portalPackage = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
 
   # This value determines the NixOS release from which the default
   # settings for stateful data, like file locations and database versions

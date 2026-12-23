@@ -83,7 +83,10 @@ return function(options)
     -- Screen shortcuts
     hl.bind(mainMod .. "+Print", hl.dsp.exec_cmd(screenshot .. " whole"))
     hl.bind(mainMod .. "+F6", hl.dsp.exec_cmd(screenshot .. " selection"))
-    hl.bind(mainMod .. "+F9", hl.dsp.exec_cmd("gpu-screen-recorder-gtk"))
+    -- Recording (press again to stop): region / window / monitor
+    hl.bind(mainMod .. "+F9", hl.dsp.exec_cmd("hypr-record region"))
+    hl.bind(mainMod .. "+SHIFT+F9", hl.dsp.exec_cmd("hypr-record window"))
+    hl.bind(mainMod .. "+CTRL+F9", hl.dsp.exec_cmd("hypr-record monitor"))
 
     -- WireGuard
     hl.bind(mainMod .. "+F12", hl.dsp.exec_cmd("~/dotnix/scripts/toggleVPN.sh"))

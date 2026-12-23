@@ -2,16 +2,19 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 
-{ config, pkgs, inputs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 {
   imports =
     [
       ./claude-remote-control.nix
+      ./kagari-mvi.nix
+      ./sayori.nix
       ./firewall.nix
       ./hardware.nix
       ./ipfix.nix
       ../../common/host
+      ../../module/host/nas.nix
       ../../module/host/headscale.nix
       ../../module/host/proxmox.nix
       ../../module/host/docker/rootless.nix
@@ -30,6 +33,9 @@
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
   services.xserver.displayManager.lightdm.enable = false;
+
+  # caspar is a Proxmox VM with no sound card: alsa-store fails on every switch (no asound.state).
+  hardware.alsa.enablePersistence = lib.mkForce false;
 
   # environment.systemPackages = with pkgs; [ ];
 

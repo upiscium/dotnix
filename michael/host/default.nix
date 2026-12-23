@@ -13,6 +13,7 @@
       # ./wireguard.nix
 
       ../../common/host
+      ../../module/host/nas.nix
       ../../module/host/asusctl.nix
       ../../module/host/desktop.nix
       ../../module/host/docker/rootless.nix
@@ -45,7 +46,6 @@
 
   nixpkgs.config = {
     allowUnfree = true;
-    pulseaudio = true;
     nvidia.acceptLicense = true;
   };
   services.xserver.videoDrivers = [ "nvidia" ];
