@@ -10,6 +10,7 @@
 # The full text stays in the files; /resume-work reads them on request.
 # Never blocks the session: every failure exits 0.
 set -uo pipefail
+[[ -z "${CLAUDE_HANDOFF_SUMMARIZING:-}" ]] || exit 0
 trap 'exit 0' ERR
 
 here="$(dirname -- "$(readlink -f -- "$0")")"
@@ -32,7 +33,7 @@ slug="$(jq -r '.repo.slug // empty' "$state/sessions/$sid.json" 2>/dev/null || t
 key="${slug//\//__}"
 
 # Housekeeping: forget session records untouched for 30 days.
-find "$state/sessions" -name '*.json' -mtime +30 -delete 2>/dev/null || true
+find "$state/sessions" "$state/summaries" -type f -mtime +30 -delete 2>/dev/null || true
 
 alive() { # pid
   [[ -n "$1" && "$1" != null ]] && [[ -r "/proc/$1/cmdline" ]] \

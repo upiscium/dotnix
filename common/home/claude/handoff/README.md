@@ -4,11 +4,13 @@
 
 ## 決めること（推奨と、選んだときの結果）
 
+本人の決定（2026-12-23）：D1・D2・D4・D5・D6・D7 は推奨どおり。D3 は「基本は hook、節目で Haiku が要約」（下の表は決定に合わせて直してある）。
+
 | # | 決めること | 推奨 | ほかの選択肢と結果 |
 |---|---|---|---|
 | D1 | 自動再接続（`--session-id` での付け直し）を外すか | **外す**。サーバーは「新しいセッションを立てる場所」だけにする。付け直しの失敗、控えが空で上書きされる問題、付け直しの間に新しいセッションを始められない問題が、まとめてなくなる | **直して残す**：1 フォルダに 1 つの制約があるので、付け直すにはサーバーを止めるか、別のフォルダで動かすしかない。どちらでも新しいセッションを立てられない時間ができる。動いていたターンはどのみち失われる。**今のまま**：12/23 と同じ失敗が続く |
 | D2 | 現状ファイルの置き場所 | **ホストのローカル** `~/.local/state/claude-handoff/status/<owner__repo>/<topic>.md`。毎回自由に書ける。commit も push も承認もいらない。ブランチ同士でぶつからない | **リポジトリに commit**（`docs/status.md` など）：どのホストからも読めて版も残る。ただし区切りのたびに commit と push（＝本人の承認）がいる。並行するブランチで衝突する。main に入るまでほかのホストから見えない。**GitHub の Issue**（リポジトリごとの「現状」Issue）：どこからでも読め、SAYORI の GitHub の収集にも乗る。ただし hook からの書き込みが重く、ネットワークが要り、Issue の一覧が散らかる |
-| D3 | 落ちる前に書けない分をどう補うか | **2 段にする**。(1) hook がターンごとに機械的な記録を書く（モデルを呼ばない、0.1 秒程度）。(2) 中身のある文章は、区切りでセッションが `/checkpoint` で書く。落ちた場合は、**次のセッションが会話の記録（transcript、ディスクに残る）の末尾を読んで補う** | **Stop hook で毎回 Haiku に要約させる**：落ちても最新の文章が残る。ただしターンごとに利用量がかかる（週の利用枠に当たったことがある）。**Stop hook でセッション自身に書かせる**（止めて書かせる）：主モデルの利用量がかかり、毎ターンの応答に雑音が入る |
+| D3 | 落ちる前に書けない分をどう補うか | **本人の決定（2026-12-23）：基本は hook、節目で Haiku が要約する**。(1) hook がターンごとに機械的な記録を書く（モデルを呼ばない、0.1 秒程度）。(2) **節目**（ブランチか HEAD が動いた＝commit・merge・worktree 作成、10 ターンごと、圧縮の前、終了）で、hook が Haiku の要約を裏で起動し、現状ファイルを書き直す（1 回 20 秒ほど、セッションは待たない。1 セッションにつき 10 分に 1 回まで。3 ターン未満の一回きりの質問では動かない）。(3) セッションが自分で `/checkpoint` を書いてもよい（Haiku は次の要約でそれを土台にする）。最後の節目から落ちるまでの分は、次のセッションが transcript の末尾を読んで補う | **hook だけ＋`/checkpoint`**（当初の推奨）：利用量はほぼ増えないが、セッションが `/checkpoint` を忘れると文章が残らない。**Stop hook で毎ターン Haiku**：常に最新だが、ターンごとに利用量がかかる（週の利用枠に当たったことがある）。**Stop hook でセッション自身に書かせる**：主モデルの利用量がかかり、毎ターンの応答に雑音が入る |
 | D4 | rebuild で Remote Control のサービスを再起動するか | **しない**（`restartIfChanged = false`）。rebuild で全セッションが切れることがなくなる | **今までどおり再起動する**：rebuild のたびに、そのホストの全セッションが切れる。その代わり、Claude Code の更新はすぐに反映される（推奨案では、次の再起動か手で restart したときに反映） |
 | D5 | 長い処理・定期チェック | **長い処理は `claude-job`**（ユーザーの systemd の一時的な unit。セッションやサービスが止まっても続く）。**定期の確認はセッションに持たせない**：dotnix の timer か、HIBIKI・SAYORI に載せる | **セッションの中で動かす**（`&`、`/loop`、Monitor）：サービスの再起動で一緒に止まる。**クラウドの定期タスク**：ホストに関係なく動くが、LAN に届かない（LAN 優先に合わない）。GitHub だけを見る確認なら使える |
 | D6 | 1 つのフォルダやリポジトリを複数のセッションが使う場合 | **決まりと警告**：共有フォルダ（`~/Documents/Programs`）でリポジトリを書き換えるときは、セッションごとに `git worktree` を作る。起動時に、同じリポジトリで生きているセッションを知らせる。現状ファイルは作業の流れ（topic）ごとに分ける | **リポジトリごとの Remote Control（`--spawn worktree`）を戻す**：分離は自動になるが、サービスとフォルダの数だけ「付け直しで塞がる」場所が増える（12/23 に外したばかり）。**ロックで排他にする**：確実だが、落ちたセッションのロックが残って新しいセッションが止まる |
@@ -34,7 +36,8 @@ claude.ai/code ──▶ Remote Control サーバー（各ホストの Programs 
               セッション（使い捨て）
    SessionStart ─▶ handoff-start  ─▶ 目次を表示（現状ファイル・止まったセッション・同居セッション・job）
    Stop / StopFailure / PreCompact / SessionEnd ─▶ handoff-record ─▶ sessions/<id>.json
-   区切り ─▶ /checkpoint ─▶ status/<owner__repo>/<topic>.md
+        └ 節目なら（裏で）─▶ handoff-summarize（Haiku）─▶ status/<owner__repo>/<topic>.md
+   区切り（任意） ─▶ /checkpoint ─▶ status/<owner__repo>/<topic>.md
    「続き」 ─▶ /resume-work ─▶ 現状ファイル＋記録＋transcript の末尾
    長い処理 ─▶ claude-job ─▶ systemd --user の unit、jobs/<name>.json
 ```
@@ -43,7 +46,8 @@ claude.ai/code ──▶ Remote Control サーバー（各ホストの Programs 
 
 | 置き場所 | 書く人 | いつ | 中身 |
 |---|---|---|---|
-| `status/<owner__repo>/<topic>.md` | セッション（`/checkpoint`） | 区切り | 状況・未決事項・次の一手・再開手順 |
+| `status/<owner__repo>/<topic>.md` | Haiku の要約（hook が起動）、またはセッション（`/checkpoint`） | 節目・区切り | 状況・未決事項・次の一手・再開手順 |
+| `summaries/<session_id>.json`・`.log` | Haiku の要約 | 要約のたび | どのファイルに、いつ、何ターン目、どの HEAD で書いたか。失敗の理由 |
 | `sessions/<session_id>.json` | hook（モデルなし） | ターンの終わり、圧縮の前、終了 | ホスト、名前、pid、cwd、ブランチ、未 commit の数、最後の依頼、最後の応答の末尾、transcript の場所、`ended` |
 | `jobs/<name>.json`・`.log` | `claude-job` | 開始と終了 | コマンド、cwd、開始・終了、結果 |
 
@@ -60,7 +64,17 @@ SessionStart（新規と `/clear` のときだけ）で、次を数行で表示�
 
 ### 区切りの決まり（CLAUDE.md に入れる）
 
-PR を出した・merge した・設計を決めた・本人の判断待ちになった・長い処理を始めた、のときに `/checkpoint`。全文の書き直しで 60 行以内。経過のログは書かず、PR・Issue・設計文書へのリンクにする。
+現状ファイルはふだん Haiku の要約が書く（セッションは何もしなくてよい）。git が動かない区切り（設計を決めた、本人の判断待ちになった、長い処理を始めた）で、すぐ残したいときだけ `/checkpoint` を使う。どちらも全文の書き直しで 60 行以内。経過のログは書かず、PR・Issue・設計文書へのリンクにする。
+
+### Haiku の要約（`hooks/handoff-summarize.sh`）
+
+- 起動：`handoff-record` が節目を見つけたら、`systemd-run --user` の一時 unit（`claude-handoff-sum-<id の先頭 8 文字>`）で起動する。セッションやサービスが止まっても最後まで書く。同じセッションの要約が動いていれば二重に起動しない。
+- 材料：今の現状ファイル、git の状態（`status -sb`、`log -5`）、transcript の末尾（本人の発言、Claude の文、tool の名前と結果の先頭、AskUserQuestion の回答。60KB まで）。
+- 呼び方：`claude -p --model haiku --tools "" --setting-sources "" --strict-mcp-config --no-session-persistence`。tool も hook も MCP も読み込まない。認証はふだんのログイン（OAuth）のまま。念のため `CLAUDE_HANDOFF_SUMMARIZING=1` で hook を素通りにする。
+- 書き先：このセッションが前に書いたファイル → `updated_by` にこのセッションがあるファイル → ブランチ名（main 以外）→ セッション名、の順に決める。
+- 形の確かめ：`schema` の行と「次の一手」の見出しがあり、90 行以内のときだけ置き換える。だめなら前のファイルを残し、`summaries/<id>.log` に理由を書く。
+- 調整（環境変数）：`CLAUDE_HANDOFF_AUTO=0` で止める。`CLAUDE_HANDOFF_EVERY`（既定 10 ターン）、`CLAUDE_HANDOFF_MIN_TURNS`（既定 3）、`CLAUDE_HANDOFF_MODEL`（既定 haiku）。
+- 利用量の目安：1 回 20 秒ほど、入力は数万トークン。1 セッションで数回から十数回。
 
 ## 現状ファイルの形式（SAYORI から読む）
 
@@ -101,12 +115,13 @@ SAYORI は前置きだけを読めば、受信箱に「本人の判断待ち（`
 
 - `module/host/claude-remote-control.nix`：付け直し・控え・定期の控えを削除。信頼の事前設定、`restartIfChanged = false`、`Restart = always`、セッションから `systemd --user` に届く環境変数、linger。
 - `module/home/claude-handoff.nix`（新規）：hook・skill・CLAUDE.md の決まりを `~/.claude` に入れる（設定ファイルは本人の分を残して、自分の項目だけを差し替え）。`claude-job` を入れる。caspar・melchior・balthazar のホームで読み込む。
-- `common/home/claude/handoff/`：hook 2 つ、skill 2 つ（`checkpoint`、`resume-work`）、`claude-job`、CLAUDE.md の決まり、この文書。
+- `common/home/claude/handoff/`：hook 2 つと Haiku の要約、skill 2 つ（`checkpoint`、`resume-work`）、`claude-job`、CLAUDE.md の決まり、この文書。
 
 ## 確かめたこと（caspar、2026-12-23）
 
 - 3 台の nixos と home の評価が通る。caspar・melchior の home はビルドできた。
 - hook（生成されたラッパー経由、環境変数なし）：記録の作成、セッション名・pid・Remote Control の ID の取得、止まったセッションと同居セッションの表示。0.1 秒以内。
+- Haiku の要約：この設計セッションの transcript（約 1.8MB）を材料に、一時ディレクトリで Stop を 3 回起こすと、`systemd-run --user` で起動し、約 20 秒で 47 行の現状ファイルができた。モーダルでの本人の回答（決定）も「本人の決定：」として入った。
 - `claude-job`：Remote Control から起動したこのセッションから、ユーザーの systemd で動き、結果（`exit-code:3`、`success:0`）が記録に残る。
 - 設定ファイルへの書き込み：2 回入れても重ならない。ほかのキーは変わらない。
 

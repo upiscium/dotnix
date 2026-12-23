@@ -19,6 +19,7 @@ let
       cat > $out/handoff-$h <<EOF
     #!${pkgs.bash}/bin/bash
     export PATH=${deps}
+    export CLAUDE_HANDOFF_CLAUDE=${pkgs.claude-code}/bin/claude
     exec ${pkgs.bash}/bin/bash ${src}/hooks/handoff-$h.sh "\$@"
     EOF
       chmod 0555 $out/handoff-$h
