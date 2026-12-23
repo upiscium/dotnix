@@ -7,10 +7,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hyprland.url = "github:hyprwm/Hyprland";
-    opencode-discord-bridge = {
-      url = "github:upiscium/DisCode/6b936f6c7c6cfbb5995a44cbff9361b9d72e4bc2";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs = inputs:
