@@ -11,15 +11,12 @@
       ./firewall.nix
       ./hardware.nix
       ./ipfix.nix
-      ./opencode-discord-bridge.nix
       ./sunshine.nix
-      # ./wireguard.nix
 
       ../../common/host
       ../../module/host/nas.nix
       ../../module/host/desktop.nix
       ../../module/host/headscale.nix
-      # ../../module/host/ollama.nix
       ../../module/host/proxmox.nix
       ../../module/host/docker/rootless.nix
     ]
