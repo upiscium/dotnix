@@ -36,7 +36,11 @@ in
     run ${pkgs.bash}/bin/bash ${./claude/apply-ritsu-mcp.sh} ${pkgs.jq}/bin/jq "$HOME/.claude.json" ${lib.escapeShellArg (builtins.toJSON claudeServers)} '["ritsu-netbox"]'
   '';
 
-  # A marked block in ~/.claude/CLAUDE.md, on every host (the multimodel block
+  # The full steps, opened only when creating a guest. They stay out of the
+  # always-loaded CLAUDE.md so other agents (e.g. the KAGARI runner) skip them.
+  home.file.".claude/rackpeek-ip-allocation.md".source = ./rackpeek/ip-allocation-steps.md;
+
+  # A short marked block in ~/.claude/CLAUDE.md, on every host (the multimodel block
   # is only on some hosts). OpenCode gets the same text in its AGENTS.md.
   home.activation.claudeIpAllocation = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${pkgs.bash}/bin/bash ${./claude/apply-md-block.sh} "$HOME/.claude/CLAUDE.md" ip-allocation ${./rackpeek/ip-allocation.md}
