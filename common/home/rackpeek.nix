@@ -43,6 +43,7 @@ in
   # A short marked block in ~/.claude/CLAUDE.md, on every host (the multimodel block
   # is only on some hosts). OpenCode gets the same text in its AGENTS.md.
   home.activation.claudeIpAllocation = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run ${pkgs.bash}/bin/bash ${./claude/apply-md-block.sh} "$HOME/.claude/CLAUDE.md" ip-allocation ${./rackpeek/ip-allocation.md}
+    # The activation PATH has no awk; give the script its own.
+    PATH="${pkgs.gawk}/bin:$PATH" run ${pkgs.bash}/bin/bash ${./claude/apply-md-block.sh} "$HOME/.claude/CLAUDE.md" ip-allocation ${./rackpeek/ip-allocation.md}
   '';
 }
