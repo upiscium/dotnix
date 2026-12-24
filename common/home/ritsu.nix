@@ -10,7 +10,6 @@ let
   servers = {
     ritsu-kasane = "/kasane/kasane";
     ritsu-kasane-writer = "/kasane-writer/kasane-writer";
-    ritsu-netbox = "/netbox/mcp";
     ritsu-obsidian = "/obsidian/mcp";
   };
 
