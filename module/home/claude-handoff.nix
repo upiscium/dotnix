@@ -35,6 +35,8 @@ in
   home.packages = [ claudeJob ];
 
   home.activation.claudeHandoff = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run ${pkgs.bash}/bin/bash ${src}/apply.sh ${pkgs.jq}/bin/jq "$HOME/.claude" ${src} ${hooks}
+    # The activation PATH has no awk (and may lack sed, cmp); give apply.sh its own.
+    PATH="${lib.makeBinPath (with pkgs; [ gawk gnused coreutils diffutils ])}:$PATH" \
+      run ${pkgs.bash}/bin/bash ${src}/apply.sh ${pkgs.jq}/bin/jq "$HOME/.claude" ${src} ${hooks}
   '';
 }

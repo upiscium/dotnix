@@ -48,6 +48,7 @@ if cmp -s -- "$settings" "$tmp"; then rm -f -- "$tmp"; else mv -f -- "$tmp" "$se
 md="$config_dir/CLAUDE.md"
 [[ -f "$md" ]] || : > "$md"
 tmp="$(mktemp "$md.tmp.XXXXXX")"
+trap 'rm -f -- "$tmp"' EXIT
 awk -v b="$begin" -v e="$end" '$0==b{skip=1} !skip{print} $0==e{skip=0}' "$md" > "$tmp"
 sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$tmp"
 { [[ -s "$tmp" ]] && printf '\n'; printf '%s\n' "$begin"; cat "$src/claude-md.md"; printf '%s\n' "$end"; } >> "$tmp"
