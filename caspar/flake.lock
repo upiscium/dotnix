@@ -142,11 +142,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798171990,
-        "narHash": "sha256-135IM1Fhm7pZqHIZ5RMdTEP5yROE418W+jWMsJn+wc4=",
+        "lastModified": 1798173222,
+        "narHash": "sha256-y4JjJlhl6Ul5VwXSvME0nt9FSF83vCuRjrkb0vb9ErI=",
         "owner": "upiscium",
         "repo": "SAYORI",
-        "rev": "ed3174a2f1477d0e07d210edfdc19c2d4421d7b2",
+        "rev": "0c3ce3d15793cb6305eaff29c6d768ed557deaaf",
         "type": "github"
       },
       "original": {
