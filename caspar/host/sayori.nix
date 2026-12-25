@@ -16,5 +16,8 @@
     runnerPath = [ pkgs.claude-code pkgs.gh ];
     # Reply drafts follow the owner's own notes on voice and limits (a local clone, read as files).
     selfDir = "/home/${username}/Documents/Programs/self";
+    # The morning digest waits up to 13 min for 澪 (Muse). 澪 has been unreachable from about 7:50 on
+    # recent mornings, so run before that (the default is 08:30).
+    times.morning = "07:15";
   };
 }
