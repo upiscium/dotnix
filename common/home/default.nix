@@ -8,9 +8,9 @@
     ../../packages/opencode/home.nix
     ../../packages/starship/home.nix
     ../../packages/tmux/home.nix
+    ./mcp-gateway.nix
     ./packages.nix
     ./rackpeek.nix
-    ./ritsu.nix
     ./ssh.nix
     ./zsh.nix
   ];
