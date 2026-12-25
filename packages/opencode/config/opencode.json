@@ -271,26 +271,6 @@
       "*\n*": "deny"
     }
   },
-  "mcp": {
-    "ritsu-kasane": {
-      "type": "remote",
-      "url": "{env:RITSU_GATEWAY}/kasane/kasane",
-      "headers": { "Authorization": "Bearer {file:~/.config/ritsu/token}" },
-      "enabled": true
-    },
-    "ritsu-kasane-writer": {
-      "type": "remote",
-      "url": "{env:RITSU_GATEWAY}/kasane-writer/kasane-writer",
-      "headers": { "Authorization": "Bearer {file:~/.config/ritsu/token}" },
-      "enabled": true
-    },
-    "ritsu-obsidian": {
-      "type": "remote",
-      "url": "{env:RITSU_GATEWAY}/obsidian/mcp",
-      "headers": { "Authorization": "Bearer {file:~/.config/ritsu/token}" },
-      "enabled": true
-    }
-  },
   "provider": {
     "tsumgi": {
       "npm": "@ai-sdk/openai-compatible",
