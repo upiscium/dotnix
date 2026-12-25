@@ -16,7 +16,7 @@ let
   gateway = gateways.${hostname} or null;
   enabled = gateway != null;
 
-  names = [ "kasane" "kasane-writer" "rackpeek" ];
+  names = [ "kasane" "kasane-writer" "obsidian" "rackpeek" ];
   # /<server>/<agent>/mcp; the agent name is a self-declared label in the log.
   servers = agent: extra: lib.genAttrs names (name: {
     url = "${gateway}/${name}/${agent}/mcp";
