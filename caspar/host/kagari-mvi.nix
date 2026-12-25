@@ -14,13 +14,9 @@
     interval = 3;
     apiBind = "10.12.0.3:30003";  # read-only API on the LAN, as on LXC 30003
     piPackage = pkgs.pi-coding-agent;  # KUMIKI #433: only Issues with `### 実行役：pi` use it
-    targets = [
-      "upiscium/KUMIKI upiscium plan=628"
-      "upiscium/MUSUBI upiscium"
-      "upiscium/kagari-mvi-sandbox upiscium"
-      "upiscium/SAYORI upiscium"
-      "upiscium/Terreate upiscium"
-    ];
+    # Moved to the KAGARI VM (kagari-host, 10.12.0.11) on 2026-12-25. Keep the module and the
+    # logins here so this can be undone by restoring the list.
+    targets = [ ];
   };
 
   # The agent runs `claude` from a login shell as kagari-agent (the module puts `gh` in the
