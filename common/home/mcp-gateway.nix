@@ -11,12 +11,12 @@ let
     caspar = "https://mcp.arc.upiscium.dev"; # through the LAN proxy
     # Through the LAN name michael is seen as the VPN relay, which other clients
     # share; the tailnet proxy sees michael's own address.
-    michael = "https://mcp-ts.arc.upiscium.dev";
+    michael = "https://ritsu.net.upiscium.dev";
   };
   gateway = gateways.${hostname} or null;
   enabled = gateway != null;
 
-  names = [ "kasane" "kasane-writer" "obsidian" "rackpeek" ];
+  names = [ "kasane" "kasane-writer" "rackpeek" ];
   # /<server>/<agent>/mcp; the agent name is a self-declared label in the log.
   servers = agent: extra: lib.genAttrs names (name: {
     url = "${gateway}/${name}/${agent}/mcp";
