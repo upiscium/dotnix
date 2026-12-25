@@ -1,39 +1,53 @@
 # Register RackPeek (the infrastructure inventory that replaced NetBox) for
 # Claude Code and OpenCode, and put the IP-allocation steps where agents read.
 #
-# The API key is never stored in Nix or the repository: it lives in
-# ~/secrets/<hostname>/rackpeek-api-key (mode 600), copied from the server's
-# /opt/stacks/rackpeek/rackpeek.env on dockge.
+# Agents hold no RackPeek key: they go through the MCP gateway (service-ui
+# mcp-gateway), which tells hosts apart by source IP and adds the key itself.
+# Only hosts on the gateway's allow list get the server; on the others it is
+# removed, so no client keeps retrying a connection that is always refused.
 { config, lib, pkgs, hostname, ... }:
 let
-  # dockge (LXC 12001), Eden SDN. Reachable from the LAN and the tailnet only.
-  url = "http://10.12.2.1:8095/mcp";
-  keyFile = "${config.home.homeDirectory}/secrets/${hostname}/rackpeek-api-key";
+  # The gateway name each host must use so that it is seen under its own IP.
+  gateways = {
+    caspar = "https://mcp.arc.upiscium.dev"; # LAN NPM, seen as 10.12.0.3
+    # Through the LAN name michael is seen as vpn-bridge (10.12.1.6, shared with
+    # other clients); the tailnet NPM name keeps its own 100.64.0.1.
+    michael = "https://mcp-ts.arc.upiscium.dev";
+  };
+  gateway = gateways.${hostname} or null;
+  enabled = gateway != null;
+  # /<server>/<agent>/mcp; the agent name is a self-declared label in the gateway log.
+  url = agent: "${gateway}/rackpeek/${agent}/mcp";
 
-  # Claude Code runs this to get request headers; stdout must be a JSON object.
-  headersHelper = pkgs.writeShellScript "rackpeek-mcp-headers" ''
-    set -euo pipefail
-    key="$(${pkgs.coreutils}/bin/tr -d '\r\n' < "${keyFile}")"
-    ${pkgs.jq}/bin/jq -n --arg k "$key" '{"X-Api-Key": $k}'
-  '';
-
-  claudeServers = {
+  claudeServers = lib.optionalAttrs enabled {
     rackpeek = {
       type = "http";
-      inherit url;
-      headersHelper = toString headersHelper;
+      url = url "claude-code";
     };
   };
+  # ritsu-netbox is the retired NetBox entry (the RITSU merge only adds).
+  claudeRemove = [ "ritsu-netbox" ] ++ lib.optional (!enabled) "rackpeek";
+
+  # OpenCode's config is a static package file shared by every host, so the
+  # per-host server comes in as an extra config source (OPENCODE_CONFIG).
+  opencodeConfig = pkgs.writeText "opencode-rackpeek.json" (builtins.toJSON {
+    "$schema" = "https://opencode.ai/config.json";
+    mcp.rackpeek = {
+      type = "remote";
+      url = url "opencode";
+      enabled = true;
+    };
+  });
 in
 {
-  # OpenCode reads the key via {file:~/.config/rackpeek/api-key} in opencode.json.
-  home.file.".config/rackpeek/api-key".source =
-    config.lib.file.mkOutOfStoreSymlink keyFile;
+  home.sessionVariables = lib.mkIf enabled {
+    OPENCODE_CONFIG = "${opencodeConfig}";
+  };
 
-  # Merge into the user-scope mcpServers of ~/.claude.json, and drop the retired
-  # NetBox entry (the RITSU merge only adds, so it would otherwise linger).
+  # Merge into the user-scope mcpServers of ~/.claude.json. The merge replaces the
+  # whole rackpeek entry, so the old url and headersHelper go away.
   home.activation.claudeRackpeekMcp = lib.hm.dag.entryAfter [ "claudeRitsuMcp" ] ''
-    run ${pkgs.bash}/bin/bash ${./claude/apply-ritsu-mcp.sh} ${pkgs.jq}/bin/jq "$HOME/.claude.json" ${lib.escapeShellArg (builtins.toJSON claudeServers)} '["ritsu-netbox"]'
+    run ${pkgs.bash}/bin/bash ${./claude/apply-ritsu-mcp.sh} ${pkgs.jq}/bin/jq "$HOME/.claude.json" ${lib.escapeShellArg (builtins.toJSON claudeServers)} ${lib.escapeShellArg (builtins.toJSON claudeRemove)}
   '';
 
   # The full steps, opened only when creating a guest. They stay out of the

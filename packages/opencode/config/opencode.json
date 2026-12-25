@@ -284,12 +284,6 @@
       "headers": { "Authorization": "Bearer {file:~/.config/ritsu/token}" },
       "enabled": true
     },
-    "rackpeek": {
-      "type": "remote",
-      "url": "http://10.12.2.1:8095/mcp",
-      "headers": { "X-Api-Key": "{file:~/.config/rackpeek/api-key}" },
-      "enabled": true
-    },
     "ritsu-obsidian": {
       "type": "remote",
       "url": "{env:RITSU_GATEWAY}/obsidian/mcp",
