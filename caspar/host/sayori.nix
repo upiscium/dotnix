@@ -5,7 +5,7 @@
 { inputs, pkgs, username, ... }:
 
 {
-  imports = [ inputs.sayori.nixosModules.sayori ];
+  imports = [ inputs.sayori.nixosModules.sayori inputs.sayori.nixosModules.report ];
 
   services.sayori = {
     enable = true;
@@ -19,5 +19,20 @@
     # The morning digest waits up to 13 min for 澪 (Muse). 澪 has been unreachable from about 7:50 on
     # recent mornings, so run before that (the default is 08:30).
     times.morning = "07:15";
+  };
+
+  # The Claude Code sessions of this host that wait for an answer, shown on top of the inbox.
+  # Runs only once /etc/sayori/report-token exists (put there by hand, the same key as in
+  # SAYORI_HOST_TOKENS of sayori.env).
+  services.sayori-report = {
+    enable = true;
+    user = username;
+    url = "http://127.0.0.1:3400/hosts/report";
+    claude = "${pkgs.claude-code}/bin/claude";
+    # What MUSUBI's workers and its main session ask is in the inbox already.
+    exclude = [
+      "/home/${username}/.local/share/sayori-worker/data"
+      "/home/${username}/musubi"
+    ];
   };
 }
