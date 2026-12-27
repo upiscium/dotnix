@@ -19,6 +19,9 @@
     # The morning digest waits up to 13 min for 澪 (Muse). 澪 has been unreachable from about 7:50 on
     # recent mornings, so run before that (the default is 08:30).
     times.morning = "07:15";
+    # "今日決めること" on top of the morning digest: up to three things that wait for the owner, from
+    # the inbox, the pull requests and the session status files. One Haiku start, morning only.
+    decisions.enable = true;
   };
 
   # The Claude Code sessions of this host that wait for an answer, shown on top of the inbox.
