@@ -8,7 +8,7 @@
 let
   src = ../../common/home/claude/handoff;
   deps = lib.makeBinPath (with pkgs; [
-    bash coreutils findutils gnugrep gnused git jq inetutils systemd util-linux
+    bash coreutils findutils gawk gnugrep gnused git jq inetutils systemd util-linux
   ]);
 
   # Store path contains "-claude-handoff-hooks/": apply.sh uses it to find and

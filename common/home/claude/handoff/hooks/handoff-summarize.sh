@@ -10,6 +10,8 @@
 # A bad answer from the model is dropped (the old status file stays).
 set -uo pipefail
 
+here="$(dirname -- "$(readlink -f -- "$0")")"
+
 sid="${1:?session id}"
 reason="${2:-milestone}"
 turns="${3:-0}"
@@ -21,6 +23,7 @@ rec="$state/sessions/$sid.json"
 mkdir -p -- "$state/summaries" "$state/status"
 sumf="$state/summaries/$sid.json"
 logf="$state/summaries/$sid.log"
+touch -- "$state/summaries/$sid.launched"  # a delayed start counts for the 10 minutes too
 exec 2>>"$logf"
 log() { echo "$(date -Iseconds) $*" >&2; }
 
@@ -29,6 +32,10 @@ model="${CLAUDE_HANDOFF_MODEL:-haiku}"
 
 r() { jq -r "$1 // empty" "$rec"; }
 transcript="$(r .transcript_path)"
+# A delayed start (see handoff-record.sh) may be some turns late: count what is really read.
+now_turns="$(r .turns)"
+if [[ "$now_turns" =~ ^[0-9]+$ ]] && (( now_turns > turns )); then turns="$now_turns"; fi
+now="$(date -Iseconds)"  # before the transcript is read: what comes later is news
 cwd="$(r .cwd)"
 name="$(r .name)"
 slug="$(r .repo.slug)"
@@ -65,35 +72,9 @@ if [[ -n "$root" && -d "$root" ]]; then
   gitinfo="$(git -C "$root" status -sb 2>/dev/null | head -20; echo '---'; git -C "$root" log --oneline -5 2>/dev/null)"
 fi
 jobs="$(ls "$state/jobs" 2>/dev/null | sed -n 's/\.json$//p' | head -20 | paste -sd, -)"
-digest="$(tail -n 3000 -- "$transcript" | jq -rs '
-  def text: if type == "string" then .
-            elif type == "array" then map(select(.type == "text") | .text) | join("\n")
-            else "" end;
-  def short(n): if length > n then .[0:n] + "…" else . end;
-  .[] |
-  if .type == "user" and (.message.content | type) == "array"
-     and any(.message.content[]; .type == "tool_result") then
-    # Tool results: answers to questions (AskUserQuestion) matter most; keep all short.
-    .message.content[] | select(.type == "tool_result")
-    | (.content | if type == "array" then map(select(.type == "text") | .text) | join("\n") else (. // "" | tostring) end) as $r
-    | select($r | length > 0)
-    | if ($r | test("^The user answered|^User has answered")) then "### 本人の回答\n" + ($r | short(2000))
-      else "  → " + ($r | gsub("\\s+"; " ") | short(240)) end
-  elif .type == "user" and (.isMeta | not) then
-    (.message.content | text) as $t | select($t | length > 0)
-    | if ($t | startswith("<")) then empty else "### 本人\n" + ($t | short(1500)) end
-  elif .type == "assistant" then
-    (.message.content
-     | if type == "array" then
-         (map(select(.type == "text") | .text) | join("\n") | select(length > 0)
-          | "### Claude\n" + short(2000)),
-         (.[] | select(.type == "tool_use")
-          | "- tool " + .name + " " + ((.input.description // .input.command // .input.file_path // .input.pattern // "") | tostring | short(160)))
-       else empty end)
-  else empty end' 2>/dev/null | tail -c 60000)"
+digest="$(tail -n 3000 -- "$transcript" | jq -rs -f "$here/handoff-digest.jq" 2>/dev/null | tail -c 60000)"
 [[ -n "$digest" ]] || { log "empty digest"; exit 0; }
 
-now="$(date -Iseconds)"
 prompt="$(cat <<EOF
 あなたは Claude Code のセッションの記録係です。下の材料から、このセッションの作業の「現状ファイル」を Markdown で書いてください。
 次の新しいセッションが、これだけを読んで作業を引き継げるようにします。出力はファイルの中身だけにし、前置き・後書き・コードフェンスは付けないでください。
@@ -120,7 +101,9 @@ jobs: [<関係する claude-job の名前。今ある job: ${jobs:-なし}>]
 いまどこまで進んだか 3〜8 行。本人が決めたことは「本人の決定：」と書く。
 
 ## 未決事項
-- [ ] 本人が決めること・確かめていないこと（対象と選択肢を 1 行で）
+- [ ] 本人が決めること（対象と選択肢）。推奨：<Claude が実際に勧めた案>（理由：<その理由>）
+- [ ] 本人が決めること（対象と選択肢）。推奨：なし   ← Claude が勧めた案が材料に無いとき
+- [ ] 未確認：確かめていないこと
 
 ## 次の一手
 1. 次にやること（順番どおり）
@@ -132,6 +115,10 @@ jobs: [<関係する claude-job の名前。今ある job: ${jobs:-なし}>]
 - 日本語で書く。推測で埋めない。材料に無いことは書かない。
 - 秘密（トークン、パスワード、鍵、.env の値）は書かない。
 - 経過のログにしない。いまの状態だけを書く。
+- 「### 本人」「### 本人の回答」「### 本人（…中継…）」だけが本人の言葉。本人が答えた件、済んだ件は「未決事項」と next_action から外し、決まったことは「状況」に「本人の決定：」と書く。本人が一部だけに答えたら、残りは未決のままにする。
+- 推奨と理由は、Claude が会話で実際に勧めたものだけを写す。自分で考えて足さない。無ければ「推奨：なし」。案はあるが理由を言っていなければ「（理由：なし）」。手順や注意、条件だけの文は推奨ではない。
+- state は、本人が決めることが「未決事項」に 1 つでも残っていれば waiting_human（ほかの作業が進んでいても）。「未確認」だけなら含めない。
+- 「今の現状ファイル」と会話の末尾が食い違うときは、会話の末尾を正しいとする。
 - 「今の現状ファイル」がセッション自身（/checkpoint）の書いたものなら、まだ正しい内容は残し、古くなったところだけ直す。
 
 # 材料
@@ -158,6 +145,12 @@ if ! grep -q '^schema: claude-handoff.status/1$' <<<"$out" \
   log "rejected answer ($lines lines): ${out:0:300}"; exit 0
 fi
 
+# When and by whom is not the model's to say: readers drop a file that looks old.
+out="$(NOW="$now" BY="$sid（${name:-名前なし}・haiku 要約）" awk '
+  /^---$/ { fence++ }
+  fence == 1 && /^updated_at:/ { print "updated_at: " ENVIRON["NOW"]; next }
+  fence == 1 && /^updated_by:/ { print "updated_by: " ENVIRON["BY"]; next }
+  { print }' <<<"$out")"
 tmp="$(mktemp "$target.XXXXXX")"
 printf '%s\n' "$out" > "$tmp" && mv -f -- "$tmp" "$target"
 jq -n --arg at "$now" --arg file "$target" --arg head "$head" --arg branch "$branch" \

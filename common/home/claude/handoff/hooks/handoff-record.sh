@@ -103,10 +103,21 @@ jq -n \
 
 # Milestones: Haiku rewrites the status file in the background.
 #  - PreCompact / SessionEnd: if anything happened since the last summary.
-#  - Stop: the branch or HEAD moved (commit, merge, new worktree), or
-#    CLAUDE_HANDOFF_EVERY turns (default 10) passed.
+#  - Stop: the branch or HEAD moved (commit, merge, new worktree), something was
+#    committed or merged in any folder or the owner answered (handoff-milestone.jq:
+#    a session in a shared folder has no HEAD of its own), or CLAUDE_HANDOFF_EVERY
+#    turns (default 10) passed.
 # Not before CLAUDE_HANDOFF_MIN_TURNS turns (default 3: skips one-off questions),
-# and at most once per 10 minutes, except PreCompact and SessionEnd.
+# and at most once per 10 minutes, except PreCompact and SessionEnd. A milestone
+# within those minutes is summarized when they are over: the session may be idle then.
+newer_milestone() { # summary record
+  local at seen
+  at="$(tail -n 1500 -- "$transcript" 2>/dev/null | jq -rs -f "$here/handoff-milestone.jq" 2>/dev/null)"
+  [[ -n "$at" ]] || return 1
+  seen="$(jq -r '.at // empty' "$1" 2>/dev/null || true)"
+  [[ -z "$seen" ]] || (( $(date -d "$at" +%s) > $(date -d "$seen" +%s) ))
+}
+
 maybe_summarize() {
   [[ "${CLAUDE_HANDOFF_AUTO:-1}" == 1 ]] || return 0
   local sumd="$state/summaries" turns s_turns s_head s_branch launched due=""
@@ -120,23 +131,29 @@ maybe_summarize() {
   case "$event" in
     PreCompact|SessionEnd) due="$event" ;;
     Stop)
-      if [[ -n "$(find "$sumd/$sid.launched" -mmin -10 2>/dev/null)" ]]; then return 0; fi
       if [[ -n "$head" && ( "$head" != "$s_head" || "$branch" != "$s_branch" ) ]]; then due="git"
+      elif newer_milestone "$sumd/$sid.json"; then due="milestone"
       elif (( turns - s_turns >= ${CLAUDE_HANDOFF_EVERY:-10} )); then due="turns"; fi ;;
   esac
   [[ -n "$due" ]] || return 0
-  touch -- "$sumd/$sid.launched"
+  local unit="claude-handoff-sum-${sid:0:8}" later=()
+  if [[ "$event" == Stop && -n "$(find "$sumd/$sid.launched" -mmin -10 2>/dev/null)" ]]; then
+    unit="claude-handoff-later-${sid:0:8}" later=(--on-active=10min)
+  else
+    touch -- "$sumd/$sid.launched"
+  fi
   local cmd=(bash "$here/handoff-summarize.sh" "$sid" "$due" "$turns")
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
-  # One unit per session: a summary still running makes this a no-op.
-  systemd-run --user --quiet --collect --unit="claude-handoff-sum-${sid:0:8}" \
+  # One unit per session: a summary still running (or already set for later) makes
+  # this a no-op.
+  systemd-run --user --quiet --collect --unit="$unit" "${later[@]}" \
       --setenv=PATH="$PATH" --setenv=HOME="$HOME" \
       ${XDG_STATE_HOME:+--setenv=XDG_STATE_HOME="$XDG_STATE_HOME"} \
       ${CLAUDE_HANDOFF_CLAUDE:+--setenv=CLAUDE_HANDOFF_CLAUDE="$CLAUDE_HANDOFF_CLAUDE"} \
       ${CLAUDE_HANDOFF_MODEL:+--setenv=CLAUDE_HANDOFF_MODEL="$CLAUDE_HANDOFF_MODEL"} \
       "${cmd[@]}" >/dev/null 2>&1 \
-    || setsid -f "${cmd[@]}" </dev/null >/dev/null 2>&1 || true
+    || [[ -n "${later[*]}" ]] || setsid -f "${cmd[@]}" </dev/null >/dev/null 2>&1 || true
 }
 maybe_summarize
 
