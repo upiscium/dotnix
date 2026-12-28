@@ -52,6 +52,9 @@ else
   scope="このホストで最近更新されたもの"
 fi
 if [[ -n "$files" ]]; then
+  # Files written by /checkpoint or by hand get the "use /resume-work first" line too.
+  mapfile -t listed <<<"$files"
+  bash "$here/handoff-resume-line.sh" "${listed[@]}" || true
   add "現状ファイル（$scope）:"
   while IFS= read -r f; do
     [[ -n "$f" ]] || continue
@@ -94,6 +97,6 @@ if [[ -n "$jobs" ]]; then
 fi
 
 if [[ -n "$out" ]]; then
-  printf '[引き継ぎ] 前のセッションの記録があります。続きを頼まれたら /resume-work で読む。\n%s' "$out"
+  printf '[引き継ぎ] 前のセッションの記録があります。続きを頼まれたら、現状ファイルを直接開く前に、先に /resume-work を使う（記録の後に本人が済ませた作業を確かめる段があるため）。\n%s' "$out"
 fi
 exit 0

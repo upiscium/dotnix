@@ -36,6 +36,7 @@ worktree: /home/upiscium/Documents/Programs/SAYORI.worktrees/inbox-muse   # 無�
 branch: docs/task-candidates-design                                        # 無ければ null
 jobs: []                       # claude-job の名前
 ---
+> 続きを始めるときは、このファイルを直接読み進めず、先に /resume-work を使う（記録の後に本人が済ませた作業を確かめる段があるため）。
 
 ## 状況
 いまどこまで進んだか。3〜8 行。決まったことは「本人の決定：」と書く。
@@ -60,6 +61,7 @@ jobs: []                       # claude-job の名前
 2. 本人が決めることには、本人に実際に伝えた推奨と理由を書く（SAYORI の朝のまとめに、そのまま出る）。伝えていなければ「推奨：なし」。本人が決めることが 1 つでも残っていれば `state: waiting_human`（ほかの作業が進んでいても）。本人が答えた件、済んだ件は、未決事項から外す。
 3. `updated_at` は `date -Iseconds` の値。`updated_by` は環境変数 `CLAUDE_HANDOFF_SESSION_ID`。
 4. 書き込みは一時ファイルに書いて `mv` で置き換える。
+   前置きの直後の「先に /resume-work を使う」の 1 行は消さない。消えていても、次のセッションの起動時に hook が書き戻す。
 5. 本人には「現状を <パス> に残しました」と 1 行だけ伝える。
 
 ## 書かないもの

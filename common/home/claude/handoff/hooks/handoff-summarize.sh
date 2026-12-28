@@ -152,7 +152,8 @@ out="$(NOW="$now" BY="$sid（${name:-名前なし}・haiku 要約）" awk '
   fence == 1 && /^updated_by:/ { print "updated_by: " ENVIRON["BY"]; next }
   { print }' <<<"$out")"
 tmp="$(mktemp "$target.XXXXXX")"
-printf '%s\n' "$out" > "$tmp" && mv -f -- "$tmp" "$target"
+# The "use /resume-work first" line is the script's to write, not the model's.
+printf '%s\n' "$out" > "$tmp" && bash "$here/handoff-resume-line.sh" "$tmp" && mv -f -- "$tmp" "$target"
 jq -n --arg at "$now" --arg file "$target" --arg head "$head" --arg branch "$branch" \
   --arg reason "$reason" --arg sid "$sid" --argjson turns "$turns" \
   '{schema: "claude-handoff.summary/1", session_id: $sid, at: $at, reason: $reason, turns: $turns,
