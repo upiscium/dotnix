@@ -25,12 +25,15 @@
   };
 
   # The Claude Code sessions of this host that wait for an answer, shown on top of the inbox.
-  # Runs only once /etc/sayori/report-token exists (put there by hand, the same key as in
-  # SAYORI_HOST_TOKENS of sayori.env).
+  # Runs only once /etc/sayori/report-token (the same key as in SAYORI_HOST_TOKENS of sayori.env)
+  # and /etc/sayori/report-url exist. Both are put there by hand: when SAYORI moves to another
+  # host, only the address in report-url changes, with no rebuild.
   services.sayori-report = {
     enable = true;
     user = username;
-    url = "http://127.0.0.1:3400/hosts/report";
+    urlFile = "/etc/sayori/report-url";
+    # The session status files that wait for the owner, for "今日決めること" on the host SAYORI runs on.
+    statesDir = "/home/${username}/.local/state/claude-handoff/status";
     claude = "${pkgs.claude-code}/bin/claude";
     # What MUSUBI's workers and its main session ask is in the inbox already.
     exclude = [
