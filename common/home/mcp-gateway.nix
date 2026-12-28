@@ -16,15 +16,17 @@ let
   gateway = gateways.${hostname} or null;
   enabled = gateway != null;
 
-  names = [ "kasane" "kasane-writer" "obsidian" "rackpeek" ];
+  names = [ "obsidian" "rackpeek" ];
   # /<server>/<agent>/mcp; the agent name is a self-declared label in the log.
   servers = agent: extra: lib.genAttrs names (name: {
     url = "${gateway}/${name}/${agent}/mcp";
   } // extra);
 
   claudeServers = lib.optionalAttrs enabled (servers "claude-code" { type = "http"; });
-  # Entries of the retired RITSU gateway and of the first trial of this one.
-  claudeRemove = [ "ritsu-kasane" "ritsu-kasane-writer" "ritsu-obsidian" "ritsu-netbox" "gw-kasane" ]
+  # Entries of the retired RITSU gateway, of the first trial of this one, and of
+  # KASANE, which was stopped indefinitely (its route left the gateway).
+  claudeRemove = [ "ritsu-kasane" "ritsu-kasane-writer" "ritsu-obsidian" "ritsu-netbox" "gw-kasane"
+    "kasane" "kasane-writer" ]
     ++ lib.optionals (!enabled) names;
 
   # OpenCode's config is a static package file shared by every host, so the
