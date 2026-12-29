@@ -1,9 +1,10 @@
----
-If:
-  PathMatch: .*\.cpp
+# User-level clangd config, applied to every project.
+#
+# CMake adds GCC-only C++ module flags to compile_commands.json for C++20+
+# targets built with GCC. clangd does not understand them and reports
+# "Unknown argument" on line 1, so drop them when clangd reads the database.
 CompileFlags:
-  Add:
-    - -Wall
-    # - stdlib=glibc++
-    - --driver-mode=g++
-  Compiler: ~/.nix-profile/bin/g++
+  Remove:
+    - -fmodules-ts
+    - -fmodule-mapper=*
+    - -fdeps-format=*
