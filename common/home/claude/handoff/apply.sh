@@ -49,7 +49,13 @@ md="$config_dir/CLAUDE.md"
 [[ -f "$md" ]] || : > "$md"
 tmp="$(mktemp "$md.tmp.XXXXXX")"
 trap 'rm -f -- "$tmp"' EXIT
-awk -v b="$begin" -v e="$end" '$0==b{skip=1} !skip{print} $0==e{skip=0}' "$md" > "$tmp"
-sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$tmp"
+# Drop our block, then tidy blank lines: none at the start or end, at most one
+# in a row. Without this, each activation left one more blank line where the
+# block had been (another writer re-appends its own block after ours).
+awk -v b="$begin" -v e="$end" '
+  $0 == b { skip = 1 }
+  skip { if ($0 == e) skip = 0; next }
+  $0 == "" { if (seen) gap = 1; next }
+  { if (gap) print ""; gap = 0; seen = 1; print }' "$md" > "$tmp"
 { [[ -s "$tmp" ]] && printf '\n'; printf '%s\n' "$begin"; cat "$src/claude-md.md"; printf '%s\n' "$end"; } >> "$tmp"
 if cmp -s -- "$md" "$tmp"; then rm -f -- "$tmp"; else chmod --reference="$md" "$tmp"; mv -f -- "$tmp" "$md"; fi
