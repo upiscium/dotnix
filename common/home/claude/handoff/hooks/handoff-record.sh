@@ -52,19 +52,20 @@ for f in "$HOME"/.claude/sessions/*.json; do
   fi
 done
 
-# Last human request and last assistant text, from the end of the transcript.
+# Last request of the owner and last assistant text, from the end of the transcript.
+# The request is the newer of what the owner typed and what another session passed
+# on in their own words (handoff-owner.jq, as for the summary); null when neither is
+# there, so the one recorded before stays.
 last='{}'
 if [[ -f "$transcript" ]]; then
-  last="$(tail -n 400 -- "$transcript" | jq -cs '
-    def text: if type == "string" then .
-              elif type == "array" then map(select(.type == "text") | .text) | join("\n")
-              else "" end;
-    {
-      user: ([.[] | select(.type == "user" and (.isMeta | not))
-                  | .message.content | text | select(length > 0)] | last // ""),
-      assistant: ([.[] | select(.type == "assistant")
-                       | .message.content | text | select(length > 0)] | last // "")
-    }' 2>/dev/null || echo '{}')"
+  last="$(tail -n 400 -- "$transcript" | jq -cs -L "$here" '
+    include "handoff-owner";
+    tool_names as $tools
+    | {
+        user: ([.[] | user_items($tools) | owner_request] | last),
+        assistant: ([.[] | select(.type == "assistant")
+                         | .message.content | text | select(length > 0)] | last // "")
+      }' 2>/dev/null || echo '{}')"
 fi
 
 prev='{}'
@@ -76,7 +77,8 @@ jq -n \
   --arg sid "$sid" --arg host "$(hostname)" --arg event "$event" --arg now "$now" \
   --arg cwd "$cwd" --arg transcript "$transcript" \
   --arg root "$root" --arg main "$main" --arg slug "$slug" \
-  --arg branch "$branch" --arg head "$head" --argjson dirty "${dirty:-0}" '
+  --arg branch "$branch" --arg head "$head" --argjson dirty "${dirty:-0}" -L "$here" '
+  include "handoff-owner";
   def clip(n): if length > n then .[0:n] + "…" else . end;
   def tail(n): if length > n then "…" + .[length-n:] else . end;
   {
@@ -97,7 +99,9 @@ jq -n \
     last_event: $event,
     ended: ($event == "SessionEnd"),
     transcript_path: $transcript,
-    last_user_prompt: (($last.user // $prev.last_user_prompt // "") | clip(600)),
+    # A notice recorded by an older version is no request of the owner: not kept.
+    last_user_prompt: (($last.user // ($prev.last_user_prompt // "" | select(typed_by_owner)) // "")
+                       | clip(600)),
     last_assistant_text: (($last.assistant // $prev.last_assistant_text // "") | tail(1500))
   }' > "$tmp" && mv -f -- "$tmp" "$out" || rm -f -- "$tmp"
 
