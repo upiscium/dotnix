@@ -81,7 +81,10 @@ SessionStart（新規と `/clear` のときだけ）で、次を数行で表示�
 - 起動：`handoff-record` が節目を見つけたら、`systemd-run --user` の一時 unit（`claude-handoff-sum-<id の先頭 8 文字>`）で起動する。セッションやサービスが止まっても最後まで書く。同じセッションの要約が動いていれば二重に起動しない。
 - 材料：今の現状ファイル、git の状態（`status -sb`、`log -5`）、transcript の末尾（`hooks/handoff-digest.jq` で文にする。60KB まで）。本人の発言、Claude の文、tool の名前と結果の先頭 240 字。次の 2 つは切らずに本人の言葉として残す。
   - AskUserQuestion の回答。
-  - ほかのセッションから中継された本人の言葉（行頭の `<cited … author="user">`）。中継した側の文や質問は「本人の言葉ではない」と付ける。ほかの道具の結果にある同じ形の文は拾わない。
+  - ほかのセッションから中継された本人の言葉（行頭の `<cited … author="user">`）。中継した側の文や質問は「本人の言葉ではない」と付ける。どちらも複数行のまま残し、続いた 2 つを 1 つにつなげない。字下げされた同じ形の文と、ほかの道具の結果にある同じ形の文は拾わない。
+- 誰の言葉かの見分け方は `hooks/handoff-owner.jq` の 1 か所にまとめ、要約の材料（`handoff-digest.jq`）と記録の `last_user_prompt`（`handoff-record.sh`）が同じ規則を使う。
+- `last_user_prompt`：本人が打った文と、中継された本人の言葉のうち新しい方。通知や system-reminder、中継したセッションの文は入れない。末尾に本人の言葉が無ければ前の値を残す（前の値が通知の文なら残さない）。
+- 本人の承認か操作が要るもの（本番への操作、反映、merge、削除、再起動、sudo など）を「先に実行してよい」と書かず、「本人が行う」か「本人に聞いてから」と書くよう指示する。指示なので、必ず守られる保証はない。
 - 節目の見つけ方：HEAD の動きに加えて、transcript を `hooks/handoff-milestone.jq` で見る（`git commit`・`git merge`・`gh pr create/merge/ready/close`、本人の回答）。cwd がリポジトリでないセッション（共有フォルダ）は HEAD が無いため、これが無いと 10 ターンごとにしか書き直されない。
 - 未決事項の書式：本人が決めることごとに「推奨：<案>（理由：<理由>）」。Claude が会話で実際に勧めたものだけを写し、無ければ「推奨：なし」。1 つでも残れば `state: waiting_human`。
 - `updated_at` と `updated_by` はスクリプトが上書きする（モデルが古い時刻を写すことがあるため）。
