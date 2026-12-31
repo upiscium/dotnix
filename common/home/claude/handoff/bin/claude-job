@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# claude-job: run a long command outside the Claude session, as a transient
+# unit of the user's systemd manager. It keeps running when the session or the
+# Remote Control service stops (a plain `cmd &` lives in the service's cgroup
+# and is killed with it). It does not survive a reboot: a job that must, should
+# be restartable from its own checkpoints, or become a timer in dotnix.
+#
+#   claude-job start <name> [--dir DIR] -- <command> [args...]
+#   claude-job ls
+#   claude-job log <name> [lines]
+#   claude-job stop <name>
+#
+# Record:  ~/.local/state/claude-handoff/jobs/<name>.json  (read by SAYORI later)
+# Output:  ~/.local/state/claude-handoff/jobs/<name>.log
+set -euo pipefail
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/claude-handoff/jobs"
+mkdir -p -- "$state"
+# Sessions started by the Remote Control system service have no user bus
+# address; the user manager is reachable anyway (linger is on).
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+
+usage() { sed -n '8,11p' "$0" | sed 's/^# //' >&2; exit 2; }
+valid() { [[ "$1" =~ ^[a-z0-9][a-z0-9-]{0,47}$ ]] || { echo "name: [a-z0-9-], up to 48 chars" >&2; exit 2; }; }
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  start)
+    name="${1:-}"; shift || usage; valid "$name"
+    dir="$PWD"
+    if [[ "${1:-}" == --dir ]]; then dir="$2"; shift 2; fi
+    [[ "${1:-}" == -- ]] && shift
+    (( $# > 0 )) || usage
+    unit="claude-job-$name"
+    if systemctl --user is-active --quiet "$unit"; then
+      echo "$unit is already running" >&2; exit 1
+    fi
+    rec="$state/$name.json" log="$state/$name.log"
+    jq -n --arg name "$name" --arg unit "$unit" --arg dir "$dir" --arg host "$(hostname)" \
+      --arg now "$(date -Iseconds)" --arg log "$log" \
+      --arg session "${CLAUDE_HANDOFF_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" \
+      --args '{schema: "claude-handoff.job/1", name: $name, unit: $unit, host: $host,
+               cwd: $dir, command: $ARGS.positional, started_at: $now, log: $log,
+               session_id: (if $session == "" then null else $session end),
+               result: null, finished_at: null}' -- "$@" > "$rec"
+    # On exit, write the result into the record. systemd sets SERVICE_RESULT
+    # and EXIT_STATUS for ExecStopPost.
+    fin="$state/.finish-$name.sh"
+    {
+      printf '#!%s\n' "$(command -v bash)"
+      printf 'export PATH=%q\n' "$PATH"
+      printf 'rec=%q\n' "$rec"
+      cat <<'EOF'
+jq --arg r "${SERVICE_RESULT:-unknown}:${EXIT_STATUS:-}" --arg t "$(date -Iseconds)" \
+  '.result = $r | .finished_at = $t' "$rec" > "$rec.tmp" && mv -f "$rec.tmp" "$rec"
+EOF
+    } > "$fin"
+    chmod 0700 "$fin"
+    systemd-run --user --quiet --collect --unit="$unit" \
+      --working-directory="$dir" --setenv=PATH="$PATH" \
+      -p StandardOutput="append:$log" -p StandardError="append:$log" \
+      -p ExecStopPost="$fin" \
+      -- "$@"
+    echo "started $unit (log: $log)"
+    ;;
+  ls)
+    for f in "$state"/*.json; do
+      [[ -e "$f" ]] || continue
+      jq -r '[.name, (.result // "running"), .started_at, .cwd] | @tsv' "$f"
+    done | column -t -s $'\t'
+    ;;
+  log)
+    name="${1:-}"; valid "$name"
+    tail -n "${2:-50}" -- "$state/$name.log"
+    ;;
+  stop)
+    name="${1:-}"; valid "$name"
+    systemctl --user stop "claude-job-$name"
+    ;;
+  *) usage ;;
+esac
